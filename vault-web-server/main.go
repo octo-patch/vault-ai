@@ -16,6 +16,7 @@ import (
 	"compress/gzip"
 	"io"
 
+	"github.com/pashpashpash/vault/llmprovider"
 	"github.com/pashpashpash/vault/serverutil"
 	"github.com/pashpashpash/vault/vectordb"
 	"github.com/pashpashpash/vault/vectordb/pinecone"
@@ -51,11 +52,32 @@ func main() {
 	siteConfig["DEBUG_SITE"] = strconv.FormatBool(*debugSite)
 	rand.Seed(time.Now().UnixNano())
 
+	// --- Embedding client (always OpenAI) ---
 	openaiApiKey := os.Getenv("OPENAI_API_KEY")
 	if len(openaiApiKey) == 0 {
-		log.Fatalln("MISSING OPENAI API KEY ENV VARIABLE")
+		log.Fatalln("MISSING OPENAI_API_KEY ENV VARIABLE")
 	}
-	openaiClient := openai.NewClient(openaiApiKey)
+	embeddingClient := openai.NewClient(openaiApiKey)
+
+	// --- Chat completion provider (OpenAI or MiniMax) ---
+	providerName := os.Getenv("LLM_PROVIDER")
+	if providerName == "" {
+		providerName = llmprovider.ProviderOpenAI
+	}
+	provider := llmprovider.GetProvider(providerName)
+
+	var chatClient *openai.Client
+	if provider.IsMiniMax() {
+		minimaxApiKey := os.Getenv("MINIMAX_API_KEY")
+		if len(minimaxApiKey) == 0 {
+			log.Fatalln("MISSING MINIMAX_API_KEY ENV VARIABLE (required when LLM_PROVIDER=minimax)")
+		}
+		chatClient = llmprovider.NewChatClient(providerName, minimaxApiKey)
+		log.Printf("Using MiniMax as chat completion provider (model: %s)\n", provider.DefaultModel())
+	} else {
+		chatClient = openai.NewClient(openaiApiKey)
+		log.Println("Using OpenAI as chat completion provider")
+	}
 
 	var vectorDB vectordb.VectorDB
 	var err error
@@ -85,7 +107,7 @@ func main() {
 		log.Fatalln("NO VECTOR DB CONFIGURED (QDRANT_API_ENDPOINT or PINECONE_API_ENDPOINT)")
 	}
 
-	handlerContext := postapi.NewHandlerContext(openaiClient, vectorDB)
+	handlerContext := postapi.NewHandlerContext(embeddingClient, chatClient, provider, vectorDB)
 
 	// Configure main web server
 	server := negroni.New()

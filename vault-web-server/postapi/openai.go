@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/pashpashpash/vault/chunk"
+	"github.com/pashpashpash/vault/llmprovider"
 	"github.com/pkoukk/tiktoken-go"
 	openai "github.com/sashabaranov/go-openai"
 )
@@ -31,7 +32,7 @@ type OpenAIResponse struct {
 }
 
 func callOpenAI(client *openai.Client, prompt string, model string,
-	instructions string, maxTokens int) (string, int, error) {
+	instructions string, maxTokens int, provider *llmprovider.Provider) (string, int, error) {
 	// set request details
 	temperature := float32(0.7)
 	topP := float32(1.0)
@@ -39,17 +40,27 @@ func callOpenAI(client *openai.Client, prompt string, model string,
 	presencePenalty := float32(0.6)
 	stop := []string{"Human:", "AI:"}
 
+	// Apply provider-specific temperature clamping
+	temperature = provider.ClampTemperature(temperature)
+
 	var assistantMessage string
 	var tokens int
 	var err error
-	if model == openai.GPT3TextDavinci003 {
+	if provider.UsesChatCompletionAPI(model) {
+		assistantMessage, tokens, err = useChatCompletionAPI(client, prompt, model, instructions, temperature,
+			maxTokens, topP, frequencyPenalty, presencePenalty, stop)
+	} else {
 		prompt = "System Instructions:\n" + instructions + "\n\nPrompt:\n" + prompt
 		assistantMessage, tokens, err = useCompletionAPI(client, prompt, model, temperature,
 			maxTokens, topP, frequencyPenalty, presencePenalty, stop)
-	} else {
-		assistantMessage, tokens, err = useChatCompletionAPI(client, prompt, model, instructions, temperature,
-			maxTokens, topP, frequencyPenalty, presencePenalty, stop)
 	}
+
+	if err != nil {
+		return "", 0, err
+	}
+
+	// Strip thinking tags from MiniMax responses
+	assistantMessage = provider.StripThinkingTags(assistantMessage)
 
 	return assistantMessage, tokens, err
 }

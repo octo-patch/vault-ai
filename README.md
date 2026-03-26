@@ -58,6 +58,35 @@ When setting up your pinecone index, use a vector size of `1536` and keep all th
 
 `echo "https://example-50709b5.svc.asia-southeast1-gcp.pinecone.io" > secret/pinecone_api_endpoint`
 
+### Using MiniMax as the LLM Provider
+
+OP Vault supports [MiniMax](https://www.minimaxi.com) as an alternative LLM provider for chat completion. MiniMax offers competitive models such as MiniMax-M2.7 with up to 1M context window.
+
+To use MiniMax instead of OpenAI for answering questions:
+
+1.  Set the `LLM_PROVIDER` environment variable to `minimax`:
+
+```bash
+export LLM_PROVIDER=minimax
+```
+
+2.  Set your MiniMax API key:
+
+```bash
+export MINIMAX_API_KEY=your_minimax_api_key_here
+```
+
+You can get a MiniMax API key from the [MiniMax platform](https://www.minimaxi.com).
+
+> **Note:** OpenAI is still required for generating embeddings (text-embedding-ada-002) even when using MiniMax for chat. The `OPENAI_API_KEY` must always be set.
+
+**Available MiniMax models:**
+
+| Model | Description |
+|-------|-------------|
+| `MiniMax-M2.7` | Latest flagship model with 1M context window |
+| `MiniMax-M2.7-highspeed` | Faster variant optimized for speed |
+
 ### Running the development environment
 
 1.  Install javascript package dependencies:

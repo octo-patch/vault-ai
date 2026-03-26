@@ -1,6 +1,7 @@
 package postapi
 
 import (
+	"github.com/pashpashpash/vault/llmprovider"
 	"github.com/pashpashpash/vault/vectordb"
 
 	cache "github.com/patrickmn/go-cache"
@@ -8,15 +9,20 @@ import (
 )
 
 type HandlerContext struct {
-	openAIClient *openai.Client
-	cache        *cache.Cache
-	vectorDB     vectordb.VectorDB
+	embeddingClient *openai.Client
+	chatClient      *openai.Client
+	chatProvider    *llmprovider.Provider
+	cache           *cache.Cache
+	vectorDB        vectordb.VectorDB
 }
 
-func NewHandlerContext(openAIClient *openai.Client, vectorDB vectordb.VectorDB) *HandlerContext {
+func NewHandlerContext(embeddingClient *openai.Client, chatClient *openai.Client,
+	chatProvider *llmprovider.Provider, vectorDB vectordb.VectorDB) *HandlerContext {
 	return &HandlerContext{
-		openAIClient: openAIClient,
-		cache:        cache.New(cache.NoExpiration, cache.NoExpiration),
-		vectorDB:     vectorDB,
+		embeddingClient: embeddingClient,
+		chatClient:      chatClient,
+		chatProvider:    chatProvider,
+		cache:           cache.New(cache.NoExpiration, cache.NoExpiration),
+		vectorDB:        vectorDB,
 	}
 }

@@ -106,6 +106,7 @@ body {
             .questionInput {
                 margin-top: 16px;
                 display: flex;
+                flex-direction: column;
                 width: 100%;
 
                 input {
@@ -116,6 +117,26 @@ body {
                     outline: none;
                     font-size: 24px;
                     min-width: 30px;
+
+                    &:focus {
+                        border-color: @color-vault-lilac;
+                    }
+                }
+
+                .controlRow {
+                    display: flex;
+                    margin-top: 8px;
+                    align-items: center;
+                }
+
+                .modelSelect {
+                    border: 1px solid @color-vault-gray;
+                    border-radius: 4px;
+                    padding: 6px 10px;
+                    font-size: 14px;
+                    outline: none;
+                    background-color: @color-vault-white;
+                    cursor: pointer;
 
                     &:focus {
                         border-color: @color-vault-lilac;

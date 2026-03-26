@@ -62,7 +62,13 @@ const ResponseDisplay = ({ response }) => {
 };
 
 const LandingPage = (props: Props): React.Node => {
+    const models = [
+        'GPT Turbo',
+        'MiniMax M2.7',
+        'MiniMax M2.7 Highspeed',
+    ];
     const [question, setQuestion] = useState('');
+    const [selectedModel, setSelectedModel] = useState(models[0]);
     const [uploadedFiles, setUploadedFiles] = useState([]);
     const [failedFiles, setFailedFiles] = useState({});
     const [errorMessage, setErrorMessage] = useState('');
@@ -78,7 +84,7 @@ const LandingPage = (props: Props): React.Node => {
         console.log('Asking question:', question);
 
         PostAPI.questions
-            .submitQuestion(question, 'GPT Turbo')
+            .submitQuestion(question, selectedModel)
             .promise.then((response) => {
                 console.log('Response:', response);
                 setResponse(response);
@@ -173,16 +179,29 @@ const LandingPage = (props: Props): React.Node => {
                                 placeholder="Enter your question here..."
                                 className={s.textarea}
                             />
-                            <button
-                                onClick={handleAskQuestion}
-                                disabled={loading || !question}
-                                className={
-                                    loading
-                                        ? s.askQuestionDisabled
-                                        : s.askQuestion
-                                }>
-                                Submit
-                            </button>
+                            <div className={s.controlRow}>
+                                <select
+                                    value={selectedModel}
+                                    onChange={(e) => setSelectedModel(e.target.value)}
+                                    className={s.modelSelect}
+                                    disabled={loading}>
+                                    {models.map((model) => (
+                                        <option key={model} value={model}>
+                                            {model}
+                                        </option>
+                                    ))}
+                                </select>
+                                <button
+                                    onClick={handleAskQuestion}
+                                    disabled={loading || !question}
+                                    className={
+                                        loading
+                                            ? s.askQuestionDisabled
+                                            : s.askQuestion
+                                    }>
+                                    Submit
+                                </button>
+                            </div>
                             {loading && <div className={s.loader} />}
                         </div>
                         {response?.tokens && (

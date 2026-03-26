@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/pashpashpash/vault/form"
+	"github.com/pashpashpash/vault/llmprovider"
 	openai "github.com/sashabaranov/go-openai"
 )
 
@@ -33,14 +34,22 @@ func (ctx *HandlerContext) QuestionHandler(w http.ResponseWriter, r *http.Reques
 	log.Println("[QuestionHandler] UUID:", form.UUID)
 	log.Println("[QuestionHandler] ApiKey:", form.ApiKey)
 
-	clientToUse := ctx.openAIClient
+	// Determine which clients and provider to use.
+	// When a user provides a custom API key, we use OpenAI for both
+	// embeddings and chat (preserving original behavior).
+	embeddingClient := ctx.embeddingClient
+	chatClient := ctx.chatClient
+	provider := ctx.chatProvider
 	if form.ApiKey != "" {
 		log.Println("[QuestionHandler] Using provided custom API key:", form.ApiKey)
-		clientToUse = openai.NewClient(form.ApiKey)
+		customClient := openai.NewClient(form.ApiKey)
+		embeddingClient = customClient
+		chatClient = customClient
+		provider = llmprovider.OpenAIProvider()
 	}
 
 	// step 1: Feed question to openai embeddings api to get an embedding back
-	questionEmbedding, err := getEmbedding(clientToUse, form.Question, openai.AdaEmbeddingV2)
+	questionEmbedding, err := getEmbedding(embeddingClient, form.Question, openai.AdaEmbeddingV2)
 	if err != nil {
 		log.Println("[QuestionHandler ERR] OpenAI get embedding request error\n", err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -81,29 +90,32 @@ func (ctx *HandlerContext) QuestionHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	model := openai.GPT3Dot5Turbo
-	if form.Model == "GPT Davinci" {
-		model = openai.GPT3TextDavinci003
+	// Resolve the model to use based on the provider
+	model := provider.GetModelID(form.Model)
+	if model == form.Model {
+		// If the form model wasn't found in the provider's map, use the default
+		model = provider.DefaultModel()
 	}
 
-	log.Printf("[QuestionHandler] Sending OpenAI api request...\nPrompt:%s\n", prompt)
-	openAIResponse, tokens, err := callOpenAI(clientToUse, prompt, model,
+	log.Printf("[QuestionHandler] Using provider: %s, model: %s\n", provider.Name, model)
+	log.Printf("[QuestionHandler] Sending API request...\nPrompt:%s\n", prompt)
+	openAIResponse, tokens, err := callOpenAI(chatClient, prompt, model,
 		"You are a helpful assistant answering questions based on the context provided.",
-		512)
+		512, provider)
 
 	if err != nil {
-		log.Println("[QuestionHandler ERR] OpenAI answer questions request error\n", err.Error())
+		log.Println("[QuestionHandler ERR] LLM answer questions request error\n", err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	log.Println("[QuestionHandler] OpenAI response:\n", openAIResponse)
+	log.Println("[QuestionHandler] LLM response:\n", openAIResponse)
 	response := OpenAIResponse{openAIResponse, tokens}
 
 	answer := Answer{response.Response, contexts, response.Tokens}
 	jsonResponse, err := json.Marshal(answer)
 	if err != nil {
-		log.Println("[QuestionHandler ERR] OpenAI response marshalling error", err)
+		log.Println("[QuestionHandler ERR] Response marshalling error", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

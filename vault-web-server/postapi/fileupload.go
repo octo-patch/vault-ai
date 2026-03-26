@@ -45,7 +45,7 @@ func (ctx *HandlerContext) UploadHandler(w http.ResponseWriter, r *http.Request)
 
 	log.Println("[UploadHandler] UUID=", uuid)
 
-	clientToUse := ctx.openAIClient
+	clientToUse := ctx.embeddingClient
 	if userProvidedOpenApiKey != "" {
 		log.Println("[UploadHandler] Using provided custom API key:", userProvidedOpenApiKey)
 		clientToUse = openai.NewClient(userProvidedOpenApiKey)
