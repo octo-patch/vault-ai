@@ -21,8 +21,8 @@ func TestGetProvider_MiniMax(t *testing.T) {
 	if p.Name != ProviderMiniMax {
 		t.Errorf("expected provider name %q, got %q", ProviderMiniMax, p.Name)
 	}
-	if p.DefaultModel() != "MiniMax-M2.7" {
-		t.Errorf("expected default model %q, got %q", "MiniMax-M2.7", p.DefaultModel())
+	if p.DefaultModel() != "MiniMax-M3" {
+		t.Errorf("expected default model %q, got %q", "MiniMax-M3", p.DefaultModel())
 	}
 }
 
@@ -64,6 +64,7 @@ func TestGetModelID_MiniMax(t *testing.T) {
 		displayName string
 		expected    string
 	}{
+		{"MiniMax M3", "MiniMax-M3"},
 		{"MiniMax M2.7", "MiniMax-M2.7"},
 		{"MiniMax M2.7 Highspeed", "MiniMax-M2.7-highspeed"},
 		{"custom-model", "custom-model"},
@@ -139,6 +140,9 @@ func TestUsesChatCompletionAPI(t *testing.T) {
 	}
 
 	// MiniMax: always uses ChatCompletion API
+	if !minimaxProvider.UsesChatCompletionAPI("MiniMax-M3") {
+		t.Error("MiniMax M3 should always use ChatCompletion API")
+	}
 	if !minimaxProvider.UsesChatCompletionAPI("MiniMax-M2.7") {
 		t.Error("MiniMax should always use ChatCompletion API")
 	}
@@ -228,8 +232,11 @@ func TestOpenAIProvider_Models(t *testing.T) {
 
 func TestMiniMaxProvider_Models(t *testing.T) {
 	p := MiniMaxProvider()
-	if len(p.Models) != 2 {
-		t.Errorf("expected 2 models, got %d", len(p.Models))
+	if len(p.Models) != 3 {
+		t.Errorf("expected 3 models, got %d", len(p.Models))
+	}
+	if _, ok := p.Models["MiniMax M3"]; !ok {
+		t.Error("missing MiniMax M3 model")
 	}
 	if _, ok := p.Models["MiniMax M2.7"]; !ok {
 		t.Error("missing MiniMax M2.7 model")

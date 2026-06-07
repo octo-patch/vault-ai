@@ -60,7 +60,7 @@ When setting up your pinecone index, use a vector size of `1536` and keep all th
 
 ### Using MiniMax as the LLM Provider
 
-OP Vault supports [MiniMax](https://www.minimaxi.com) as an alternative LLM provider for chat completion. MiniMax offers competitive models such as MiniMax-M2.7 with up to 1M context window.
+OP Vault supports [MiniMax](https://www.minimaxi.com) as an alternative LLM provider for chat completion. MiniMax offers competitive models such as MiniMax-M3 with a 512K context window and up to 128K output.
 
 To use MiniMax instead of OpenAI for answering questions:
 
@@ -84,8 +84,9 @@ You can get a MiniMax API key from the [MiniMax platform](https://www.minimaxi.c
 
 | Model | Description |
 |-------|-------------|
-| `MiniMax-M2.7` | Latest flagship model with 1M context window |
-| `MiniMax-M2.7-highspeed` | Faster variant optimized for speed |
+| `MiniMax-M3` | Latest flagship model: 512K context, up to 128K output, image input support (default) |
+| `MiniMax-M2.7` | Previous-generation model |
+| `MiniMax-M2.7-highspeed` | Previous-generation low-latency variant |
 
 ### Running the development environment
 

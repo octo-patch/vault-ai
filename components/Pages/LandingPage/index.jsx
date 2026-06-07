@@ -64,6 +64,7 @@ const ResponseDisplay = ({ response }) => {
 const LandingPage = (props: Props): React.Node => {
     const models = [
         'GPT Turbo',
+        'MiniMax M3',
         'MiniMax M2.7',
         'MiniMax M2.7 Highspeed',
     ];

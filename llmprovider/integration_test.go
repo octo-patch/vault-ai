@@ -39,9 +39,9 @@ func TestIntegrationProviderSelection(t *testing.T) {
 	}
 
 	// Verify model resolution
-	model := provider.GetModelID("MiniMax M2.7")
-	if model != "MiniMax-M2.7" {
-		t.Errorf("expected model ID %q, got %q", "MiniMax-M2.7", model)
+	model := provider.GetModelID("MiniMax M3")
+	if model != "MiniMax-M3" {
+		t.Errorf("expected model ID %q, got %q", "MiniMax-M3", model)
 	}
 
 	// Verify temperature clamping

@@ -36,6 +36,7 @@ func MiniMaxProvider() *Provider {
 	return &Provider{
 		Name: ProviderMiniMax,
 		Models: map[string]string{
+			"MiniMax M3":             "MiniMax-M3",
 			"MiniMax M2.7":           "MiniMax-M2.7",
 			"MiniMax M2.7 Highspeed": "MiniMax-M2.7-highspeed",
 		},
@@ -65,7 +66,7 @@ func NewChatClient(providerName, apiKey string) *openai.Client {
 // DefaultModel returns the default chat model for this provider.
 func (p *Provider) DefaultModel() string {
 	if p.Name == ProviderMiniMax {
-		return "MiniMax-M2.7"
+		return "MiniMax-M3"
 	}
 	return openai.GPT3Dot5Turbo
 }
@@ -110,7 +111,7 @@ func (p *Provider) UsesChatCompletionAPI(model string) bool {
 var thinkTagRegex = regexp.MustCompile(`(?s)<think>.*?</think>\s*`)
 
 // StripThinkingTags removes <think>...</think> tags from MiniMax responses.
-// MiniMax M2.7 models may include thinking tags in their output.
+// MiniMax M3 / M2.7 models may include thinking tags in their output.
 func (p *Provider) StripThinkingTags(response string) string {
 	if p.Name == ProviderMiniMax {
 		return strings.TrimSpace(thinkTagRegex.ReplaceAllString(response, ""))
